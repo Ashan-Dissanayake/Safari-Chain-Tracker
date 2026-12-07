@@ -9,6 +9,7 @@ on:
 permissions:
   id-token: write # Required for GitHub OIDC token generation
   contents: read
+  pull-requests: read
 
 jobs:
   terraform-iac-security:
@@ -55,6 +56,8 @@ jobs:
 
       - name: Run Gitleaks Secret Scan
         uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup Python
         uses: actions/setup-python@v5
