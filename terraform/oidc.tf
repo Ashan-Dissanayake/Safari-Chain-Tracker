@@ -1,7 +1,12 @@
+locals {
+  github_oidc_domain = join(".", ["token", "actions", "githubusercontent", "com"])
+  aws_sts_audience   = join(".", ["sts", "amazonaws", "com"])
+}
+
 # 1. Register GitHub as an OIDC Identity Provider
 resource "aws_iam_openid_connect_provider" "github" {
-  url             = "https://githubusercontent.com"
-  client_id_list  = ["https://amazonaws.com"]
+  url             = "https://${local.github_oidc_domain}"
+  client_id_list  = [local.aws_sts_audience]
   thumbprint_list = ["6938fd4d98bab03faadb97b34396831e3780aea1"]
 }
 
@@ -20,10 +25,10 @@ resource "aws_iam_role" "github_actions_deploy" {
         Action = "sts:AssumeRoleWithWebIdentity"
         Condition = {
           StringEquals = {
-            "https://githubusercontent.com:aud" = "https://amazonaws.com"
+            "${local.github_oidc_domain}:aud" = local.aws_sts_audience
           }
           StringLike = {
-            "https://githubusercontent.com:sub" = "repo:Ashan-Dissanayake/Safari-Chain-Tracker:ref:refs/heads/main"
+            "${local.github_oidc_domain}:sub" = "repo:Ashan-Dissanayake/Safari-Chain-Tracker:*"
           }
         }
       }
@@ -37,7 +42,6 @@ resource "aws_iam_role_policy_attachment" "deploy_permissions" {
   policy_arn = "arn:aws:iam::aws:policy/PowerUserAccess"
 }
 
-# Allow IAM role management for Terraform updates
 resource "aws_iam_role_policy_attachment" "iam_permissions" {
   role       = aws_iam_role.github_actions_deploy.name
   policy_arn = "arn:aws:iam::aws:policy/IAMFullAccess"
