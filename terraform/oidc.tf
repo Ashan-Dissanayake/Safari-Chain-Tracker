@@ -28,7 +28,7 @@ resource "aws_iam_role" "github_actions_deploy" {
             "${local.github_oidc_domain}:aud" = local.aws_sts_audience
           }
           StringLike = {
-            "${local.github_oidc_domain}:sub" = "repo:Ashan-Dissanayake/Safari-Chain-Tracker:*"
+            "${local.github_oidc_domain}:sub" = "repo:Ashan-Dissanayake*/Safari-Chain-Tracker*:ref:refs/heads/main"
           }
         }
       }
