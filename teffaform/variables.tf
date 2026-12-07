@@ -9,3 +9,8 @@ variable "project_name" {
   type        = string
   default     = "safari-safety-tracker"
 }
+
+variable "admin_email" {
+  description = "Email address to receive speed/geofence alerts"
+  type        = string
+}

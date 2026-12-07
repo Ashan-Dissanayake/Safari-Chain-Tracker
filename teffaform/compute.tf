@@ -1,0 +1,30 @@
+resource "aws_sns_topic" "alert_topic" {
+  name              = "${var.project_name}-alerts"
+  kms_master_key_id = aws_kms_key.tracker_kms.id
+}
+
+resource "aws_sns_topic_subscription" "admin_email_sub" {
+  topic_arn = aws_sns_topic.alert_topic.arn
+  protocol  = "email"
+  endpoint  = var.admin_email
+}
+
+resource "aws_lambda_function" "rule_engine" {
+  filename         = data.archive_file.lambda_zip.output_path
+  function_name    = "${var.project_name}-rule-engine"
+  role             = aws_iam_role.lambda_exec_role.arn
+  handler          = "lambda_function.lambda_handler"
+  source_code_hash = data.archive_file.lambda_zip.output_base64sha256
+  runtime          = "python3.11"
+
+  dead_letter_config {
+    target_arn = aws_sqs_queue.lambda_dlq.arn
+  }
+
+  environment {
+    variables = {
+      TABLE_NAME = aws_dynamodb_table.telemetry_table.name
+      TOPIC_ARN  = aws_sns_topic.alert_topic.arn
+    }
+  }
+}
