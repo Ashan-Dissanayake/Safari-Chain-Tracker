@@ -8,3 +8,8 @@ output "device_api_key" {
   value       = aws_api_gateway_api_key.jeep_api_key.value
   sensitive   = true
 }
+
+output "github_oidc_role_arn" {
+  description = "ARN of the IAM Role for GitHub Actions OIDC"
+  value       = aws_iam_role.github_actions_deploy.arn
+}
