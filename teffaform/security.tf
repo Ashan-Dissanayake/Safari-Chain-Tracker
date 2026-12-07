@@ -56,7 +56,7 @@ resource "aws_iam_role_policy" "lambda_least_privilege" {
         Action   = ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"]
         Resource = "arn:aws:logs:*:*:*"
       },
-      
+
     ]
   })
 }
