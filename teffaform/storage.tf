@@ -24,3 +24,9 @@ resource "aws_dynamodb_table" "telemetry_table" {
     kms_key_arn = aws_kms_key.tracker_kms.arn
   }
 }
+
+
+resource "aws_sqs_queue" "lambda_dlq" {
+  name              = "${var.project_name}-dlq"
+  kms_master_key_id = aws_kms_key.tracker_kms.id
+}
