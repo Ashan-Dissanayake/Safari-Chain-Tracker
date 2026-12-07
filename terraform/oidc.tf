@@ -3,14 +3,12 @@ locals {
   aws_sts_audience   = join(".", ["sts", "amazonaws", "com"])
 }
 
-# 1. Register GitHub as an OIDC Identity Provider
 resource "aws_iam_openid_connect_provider" "github" {
   url             = "https://${local.github_oidc_domain}"
   client_id_list  = [local.aws_sts_audience]
-  thumbprint_list = ["6938fd4d98bab03faadb97b34396831e3780aea1"]
+  thumbprint_list = ["6938fd4d98bab03faadb97b34396831e3780aea1", "1c58a3a8518e8759bf075b76b750d4f2df264fcd"]
 }
 
-# 2. IAM Role for GitHub Actions OIDC
 resource "aws_iam_role" "github_actions_deploy" {
   name = "${var.project_name}-github-oidc-role"
 
@@ -34,9 +32,12 @@ resource "aws_iam_role" "github_actions_deploy" {
       }
     ]
   })
+
+  lifecycle {
+    ignore_changes = [assume_role_policy]
+  }
 }
 
-# 3. Attach Deployment Permissions
 resource "aws_iam_role_policy_attachment" "deploy_permissions" {
   role       = aws_iam_role.github_actions_deploy.name
   policy_arn = "arn:aws:iam::aws:policy/PowerUserAccess"
