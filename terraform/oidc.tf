@@ -23,7 +23,7 @@ resource "aws_iam_role" "github_actions_deploy" {
             "https://githubusercontent.com:aud" = "https://amazonaws.com"
           }
           StringLike = {
-            "https://githubusercontent.com:sub" = "repo:YOUR_GITHUB_USERNAME/safari-chain-tracker:ref:refs/heads/main"
+            "https://githubusercontent.com:sub" = "repo:Ashan-Dissanayake/Safari-Chain-Tracker:ref:refs/heads/main"
           }
         }
       }
