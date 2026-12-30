@@ -1,6 +1,6 @@
 # 1. S3 Bucket for Terraform Remote State
 resource "aws_s3_bucket" "tf_state" {
-  bucket = "safari-tfstate-eco-friendly-safari"
+  bucket = var.state_bucket_name
 
   lifecycle {
     prevent_destroy = true
@@ -19,7 +19,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "tf_state_crypto" 
 
   rule {
     apply_server_side_encryption_by_default {
-      kms_master_key_id = aws_kms_key.tracker_kms.arn
+      kms_master_key_id = aws_kms_key.tfstate_kms.arn
       sse_algorithm     = "aws:kms"
     }
   }

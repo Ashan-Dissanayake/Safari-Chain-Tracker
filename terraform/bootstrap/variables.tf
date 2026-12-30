@@ -1,5 +1,5 @@
 variable "aws_region" {
-  description = "AWS region to deploy resources"
+  description = "AWS region to deploy bootstrap resources"
   type        = string
   default     = "ap-south-1"
 }
@@ -10,7 +10,8 @@ variable "project_name" {
   default     = "safari-safety-tracker"
 }
 
-variable "admin_email" {
-  description = "Email address to receive speed/geofence alerts"
+variable "state_bucket_name" {
+  description = "Globally unique S3 bucket name for Terraform remote state"
   type        = string
+  default     = "safari-tfstate-eco-friendly-safari"
 }

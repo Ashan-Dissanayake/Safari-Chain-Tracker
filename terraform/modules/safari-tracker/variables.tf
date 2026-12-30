@@ -1,0 +1,31 @@
+variable "project_name" {
+  description = "Project prefix for resource naming"
+  type        = string
+}
+
+variable "environment" {
+  description = "Deployment environment (e.g., dev, prod)"
+  type        = string
+}
+
+variable "admin_email" {
+  description = "Email address to receive speed/geofence alerts"
+  type        = string
+}
+
+variable "lambda_source_path" {
+  description = "Path to Lambda Python source file"
+  type        = string
+}
+
+variable "api_rate_limit" {
+  description = "API Gateway steady-state requests per second limit"
+  type        = number
+  default     = 10
+}
+
+variable "api_burst_limit" {
+  description = "API Gateway burst request limit"
+  type        = number
+  default     = 20
+}

@@ -1,5 +1,5 @@
 resource "aws_sns_topic" "alert_topic" {
-  name              = "${var.project_name}-alerts"
+  name              = "${local.name_prefix}-alerts"
   kms_master_key_id = aws_kms_key.tracker_kms.id
 }
 
@@ -11,7 +11,7 @@ resource "aws_sns_topic_subscription" "admin_email_sub" {
 
 resource "aws_lambda_function" "rule_engine" {
   filename         = data.archive_file.lambda_zip.output_path
-  function_name    = "${var.project_name}-rule-engine"
+  function_name    = "${local.name_prefix}-rule-engine"
   role             = aws_iam_role.lambda_exec_role.arn
   handler          = "lambda_function.lambda_handler"
   source_code_hash = data.archive_file.lambda_zip.output_base64sha256

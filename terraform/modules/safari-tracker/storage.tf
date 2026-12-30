@@ -1,5 +1,5 @@
 resource "aws_dynamodb_table" "telemetry_table" {
-  name         = "${var.project_name}-telemetry"
+  name         = "${local.name_prefix}-telemetry"
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "vehicle_id"
   range_key    = "timestamp"
@@ -25,8 +25,7 @@ resource "aws_dynamodb_table" "telemetry_table" {
   }
 }
 
-
 resource "aws_sqs_queue" "lambda_dlq" {
-  name              = "${var.project_name}-dlq"
+  name              = "${local.name_prefix}-dlq"
   kms_master_key_id = aws_kms_key.tracker_kms.id
 }

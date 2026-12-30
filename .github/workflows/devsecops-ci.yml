@@ -31,11 +31,13 @@ jobs:
       - name: Terraform Format Check
         run: terraform fmt -check -recursive
 
-      - name: Terraform Init (Backend Disabled for CI)
-        run: terraform init -backend=false
-
-      - name: Terraform Validate
-        run: terraform validate
+      - name: Terraform Init & Validate (All Layers)
+        run: |
+          for dir in bootstrap modules/safari-tracker envs/dev envs/prod; do
+            echo "=== Validating $dir ==="
+            terraform -chdir="$dir" init -backend=false
+            terraform -chdir="$dir" validate
+          done
 
       - name: Run Checkov IaC Security Scan
         uses: bridgecrewio/checkov-action@v12
@@ -78,7 +80,7 @@ jobs:
     needs: [terraform-iac-security, secrets-and-code-security]
     defaults:
       run:
-        working-directory: ./terraform
+        working-directory: ./terraform/envs/prod
 
     steps:
       - name: Checkout repository

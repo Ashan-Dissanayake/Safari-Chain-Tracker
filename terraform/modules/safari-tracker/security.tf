@@ -1,17 +1,16 @@
 resource "aws_kms_key" "tracker_kms" {
-  description             = "KMS key for Safari Tracker encryption"
+  description             = "KMS key for Safari Tracker encryption (${var.environment})"
   deletion_window_in_days = 7
   enable_key_rotation     = true
 }
 
 resource "aws_kms_alias" "tracker_kms_alias" {
-  name          = "alias/${var.project_name}-key"
+  name          = "alias/${local.name_prefix}-key"
   target_key_id = aws_kms_key.tracker_kms.key_id
 }
 
-
 resource "aws_iam_role" "lambda_exec_role" {
-  name = "${var.project_name}-lambda-role"
+  name = "${local.name_prefix}-lambda-role"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -23,9 +22,8 @@ resource "aws_iam_role" "lambda_exec_role" {
   })
 }
 
-
 resource "aws_iam_role_policy" "lambda_least_privilege" {
-  name = "${var.project_name}-least-privilege-policy"
+  name = "${local.name_prefix}-least-privilege-policy"
   role = aws_iam_role.lambda_exec_role.id
 
   policy = jsonencode({
@@ -56,8 +54,6 @@ resource "aws_iam_role_policy" "lambda_least_privilege" {
         Action   = ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"]
         Resource = "arn:aws:logs:*:*:*"
       },
-
     ]
   })
 }
-
