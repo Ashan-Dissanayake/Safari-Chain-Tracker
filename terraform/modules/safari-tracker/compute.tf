@@ -22,6 +22,13 @@ resource "aws_lambda_function" "rule_engine" {
   handler          = "lambda_function.lambda_handler"
   source_code_hash = data.archive_file.lambda_zip.output_base64sha256
   runtime          = "python3.11"
+  memory_size      = 128
+  timeout          = 10
+  kms_key_arn      = aws_kms_key.tracker_kms.arn
+
+  tracing_config {
+    mode = "Active"
+  }
 
   dead_letter_config {
     target_arn = aws_sqs_queue.lambda_dlq.arn
@@ -32,11 +39,12 @@ resource "aws_lambda_function" "rule_engine" {
       TABLE_NAME             = aws_dynamodb_table.telemetry_table.name
       COOLDOWN_TABLE_NAME    = aws_dynamodb_table.alert_cooldown.name
       TOPIC_ARN              = aws_sns_topic.alert_topic.arn
+      DLQ_URL                = aws_sqs_queue.lambda_dlq.url
       SPEED_LIMIT_KMH        = tostring(var.speed_limit_kmh)
       ALERT_COOLDOWN_SECONDS = tostring(var.alert_cooldown_seconds)
     }
   }
 
-
   depends_on = [aws_cloudwatch_log_group.lambda_logs]
 }
+

@@ -46,9 +46,10 @@ resource "aws_api_gateway_deployment" "api_deployment" {
 }
 
 resource "aws_api_gateway_stage" "env_stage" {
-  deployment_id = aws_api_gateway_deployment.api_deployment.id
-  rest_api_id   = aws_api_gateway_rest_api.tracker_api.id
-  stage_name    = var.environment
+  deployment_id        = aws_api_gateway_deployment.api_deployment.id
+  rest_api_id          = aws_api_gateway_rest_api.tracker_api.id
+  stage_name           = var.environment
+  xray_tracing_enabled = true
 }
 
 # 2. DoS Protection: Rate Limiting & Throttling

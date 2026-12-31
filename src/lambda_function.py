@@ -11,10 +11,12 @@ logger.setLevel(logging.INFO)
 
 dynamodb = boto3.resource("dynamodb")
 sns = boto3.client("sns")
+sqs = boto3.client("sqs")
 
 TABLE_NAME = os.environ["TABLE_NAME"]
 COOLDOWN_TABLE_NAME = os.environ["COOLDOWN_TABLE_NAME"]
 TOPIC_ARN = os.environ["TOPIC_ARN"]
+DLQ_URL = os.environ.get("DLQ_URL", "")
 SPEED_LIMIT_KMH = float(os.environ.get("SPEED_LIMIT_KMH", "40.0"))
 ALERT_COOLDOWN_SECONDS = int(os.environ.get("ALERT_COOLDOWN_SECONDS", "300"))
 TELEMETRY_TTL_SECONDS = 604800  # 7 days
@@ -168,14 +170,29 @@ def lambda_handler(event, context):
         )
 
     except Exception as exc:
-        logger.error(
-            json.dumps(
-                {
-                    "event": "processing_error",
-                    "request_id": request_id,
-                    "vehicle_id": data["vehicle_id"],
-                    "error": str(exc),
-                }
-            )
-        )
-        raise
+     logger.error(
+         json.dumps(
+             {
+                 "event": "processing_error",
+                 "request_id": request_id,
+                 "vehicle_id": data["vehicle_id"],
+                 "error": str(exc),
+             }
+         )
+     )
+     if DLQ_URL:
+         try:
+             sqs.send_message(
+                 QueueUrl=DLQ_URL,
+                 MessageBody=json.dumps(
+                     {
+                         "request_id": request_id,
+                         "vehicle_id": data["vehicle_id"],
+                         "error": str(exc),
+                     }
+                 ),
+             )
+         except Exception as dlq_exc:
+             logger.error(f"Failed to send failure record to DLQ: {dlq_exc}")
+     return _response(500, {"error": "Internal processing error"})
+
