@@ -10,13 +10,12 @@ skip-check:
   - CKV_AWS_115
   # Code signing config omitted for single-developer portfolio pipeline (source hashed via archive_file).
   - CKV_AWS_272
-  # API Gateway access logging & client certificates deferred / covered by CloudWatch alarms + API key + WAF.
+  # API Gateway access logging & caching omitted (execution ERROR logging + CloudWatch alarms + metrics enabled).
   - CKV_AWS_76
   - CKV_AWS_120
-  # WAFv2 Log4j rule check or custom logging bucket omitted for FinOps cost control.
+  # Python 3.11 Lambda backend (no Java/Log4j); prod WAFv2 also enforces AWSManagedRulesKnownBadInputsRuleSet.
   - CKV_AWS_192
-  - CKV_AWS_175
-  # S3 remote state access logging bucket omitted to avoid circular logging bucket bootstrap.
+  # S3 remote state access logging & cross-region replication omitted to avoid circular bootstrap / multi-region cost.
   - CKV_AWS_18
   - CKV_AWS_144
   - CKV2_AWS_62

@@ -11,7 +11,7 @@ resource "aws_sns_topic_subscription" "admin_email_sub" {
 
 resource "aws_cloudwatch_log_group" "lambda_logs" {
   name              = "/aws/lambda/${local.name_prefix}-rule-engine"
-  retention_in_days = 14
+  retention_in_days = 365
   kms_key_id        = aws_kms_key.tracker_kms.arn
 }
 

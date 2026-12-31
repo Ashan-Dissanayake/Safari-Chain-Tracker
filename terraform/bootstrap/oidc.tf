@@ -174,7 +174,7 @@ resource "aws_iam_role_policy" "pr_plan_state_lock" {
       },
       {
         Effect   = "Allow"
-        Action   = ["kms:Decrypt"]
+        Action   = ["kms:Decrypt", "kms:Encrypt", "kms:GenerateDataKey*", "kms:DescribeKey"]
         Resource = aws_kms_key.tfstate_kms.arn
       }
     ]
