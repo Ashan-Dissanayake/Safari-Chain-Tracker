@@ -41,3 +41,15 @@ variable "alert_cooldown_seconds" {
   type        = number
   default     = 300
 }
+
+variable "enable_waf" {
+  description = "Attach Regional AWS WAFv2 Web ACL to API Gateway stage"
+  type        = bool
+  default     = true
+}
+
+variable "waf_rate_limit" {
+  description = "Max requests per 5-minute window per IP allowed by WAF"
+  type        = number
+  default     = 300
+}

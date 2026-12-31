@@ -9,13 +9,62 @@ resource "aws_api_gateway_resource" "telemetry_resource" {
   path_part   = "telemetry"
 }
 
-# Require API Key on POST requests (Spoofing protection)
+# JSON Schema Model for edge request validation
+resource "aws_api_gateway_model" "telemetry_model" {
+  rest_api_id  = aws_api_gateway_rest_api.tracker_api.id
+  name         = "TelemetryPayload"
+  description  = "Schema validating safari jeep telemetry payloads"
+  content_type = "application/json"
+
+  schema = jsonencode({
+    "$schema"            = "http://json-schema.org/draft-04/schema#"
+    title                = "TelemetryPayload"
+    type                 = "object"
+    required             = ["vehicle_id", "speed", "latitude", "longitude"]
+    additionalProperties = false
+    properties = {
+      vehicle_id = {
+        type      = "string"
+        minLength = 1
+        maxLength = 64
+      }
+      speed = {
+        type    = "number"
+        minimum = 0
+        maximum = 200
+      }
+      latitude = {
+        type    = "number"
+        minimum = -90
+        maximum = 90
+      }
+      longitude = {
+        type    = "number"
+        minimum = -180
+        maximum = 180
+      }
+    }
+  })
+}
+
+resource "aws_api_gateway_request_validator" "telemetry_validator" {
+  name                        = "${local.name_prefix}-body-validator"
+  rest_api_id                 = aws_api_gateway_rest_api.tracker_api.id
+  validate_request_body       = true
+  validate_request_parameters = false
+}
+
+# Require API Key + JSON Schema Validation on POST requests
 resource "aws_api_gateway_method" "post_telemetry" {
-  rest_api_id      = aws_api_gateway_rest_api.tracker_api.id
-  resource_id      = aws_api_gateway_resource.telemetry_resource.id
-  http_method      = "POST"
-  authorization    = "NONE"
-  api_key_required = true
+  rest_api_id          = aws_api_gateway_rest_api.tracker_api.id
+  resource_id          = aws_api_gateway_resource.telemetry_resource.id
+  http_method          = "POST"
+  authorization        = "NONE"
+  api_key_required     = true
+  request_validator_id = aws_api_gateway_request_validator.telemetry_validator.id
+  request_models = {
+    "application/json" = aws_api_gateway_model.telemetry_model.name
+  }
 }
 
 resource "aws_api_gateway_integration" "lambda_integration" {
@@ -33,7 +82,10 @@ resource "aws_api_gateway_deployment" "api_deployment" {
   triggers = {
     redeployment = sha1(jsonencode([
       aws_api_gateway_resource.telemetry_resource.id,
+      aws_api_gateway_model.telemetry_model.schema,
+      aws_api_gateway_request_validator.telemetry_validator.id,
       aws_api_gateway_method.post_telemetry.id,
+      aws_api_gateway_method.post_telemetry.request_validator_id,
       aws_api_gateway_integration.lambda_integration.id,
     ]))
   }
@@ -78,11 +130,11 @@ resource "aws_api_gateway_usage_plan_key" "main" {
   usage_plan_id = aws_api_gateway_usage_plan.tracker_usage_plan.id
 }
 
-# Allow API Gateway to invoke Lambda
+# Allow API Gateway to invoke Lambda (strictly scoped to stage + POST /telemetry)
 resource "aws_lambda_permission" "apigw_lambda" {
   statement_id  = "AllowExecutionFromAPIGateway"
   action        = "lambda:InvokeFunction"
   function_name = aws_lambda_function.rule_engine.function_name
   principal     = "apigateway.amazonaws.com"
-  source_arn    = "${aws_api_gateway_rest_api.tracker_api.execution_arn}/*/*"
+  source_arn    = "${aws_api_gateway_rest_api.tracker_api.execution_arn}/${aws_api_gateway_stage.env_stage.stage_name}/POST/telemetry"
 }

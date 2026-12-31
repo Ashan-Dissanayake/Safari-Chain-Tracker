@@ -42,4 +42,5 @@ module "safari_tracker" {
   lambda_source_path = "${path.module}/../../../src/lambda_function.py"
   api_rate_limit     = 5
   api_burst_limit    = 10
+  enable_waf         = false
 }
