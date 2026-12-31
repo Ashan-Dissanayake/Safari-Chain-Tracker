@@ -36,11 +36,12 @@ provider "aws" {
 module "safari_tracker" {
   source = "../../modules/safari-tracker"
 
-  project_name       = var.project_name
-  environment        = "dev"
-  admin_email        = var.admin_email
-  lambda_source_path = "${path.module}/../../../src/lambda_function.py"
-  api_rate_limit     = 5
-  api_burst_limit    = 10
-  enable_waf         = false
+  project_name         = var.project_name
+  environment          = "dev"
+  admin_email          = var.admin_email
+  lambda_source_path   = "${path.module}/../../../src/lambda_function.py"
+  api_rate_limit       = 5
+  api_burst_limit      = 10
+  enable_waf           = false
+  manage_apigw_account = false
 }

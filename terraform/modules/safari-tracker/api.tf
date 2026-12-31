@@ -1,6 +1,10 @@
 # 1. REST API Gateway
 resource "aws_api_gateway_rest_api" "tracker_api" {
   name = "${local.name_prefix}-api"
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "aws_api_gateway_resource" "telemetry_resource" {
@@ -98,10 +102,73 @@ resource "aws_api_gateway_deployment" "api_deployment" {
 }
 
 resource "aws_api_gateway_stage" "env_stage" {
+  #checkov:skip=CKV2_AWS_51:Backend is AWS_PROXY to Lambda authenticated via IAM aws_lambda_permission, not HTTP mTLS client certs.
+  #checkov:skip=CKV2_AWS_29:Prod attaches Regional WAFv2 (enable_waf=true); dev sets enable_waf=false for FinOps (~$8/mo saved) with Usage Plan + API key + schema validation.
+  #checkov:skip=CKV2_AWS_77:Prod WAFv2 enables AWSManagedRulesKnownBadInputsRuleSet (Log4j mitigation) and backend is Python 3.11 Lambda (no Java/Log4j); dev omits WAF for FinOps.
   deployment_id        = aws_api_gateway_deployment.api_deployment.id
   rest_api_id          = aws_api_gateway_rest_api.tracker_api.id
   stage_name           = var.environment
   xray_tracing_enabled = true
+}
+
+# Account-level CloudWatch Logs role required before enabling API Gateway stage logging_level
+resource "aws_iam_role" "apigw_cloudwatch_role" {
+  count = var.manage_apigw_account ? 1 : 0
+  name  = "${local.name_prefix}-apigw-cw-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Action    = "sts:AssumeRole"
+      Effect    = "Allow"
+      Principal = { Service = "apigateway.amazonaws.com" }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "apigw_cloudwatch_policy" {
+  count = var.manage_apigw_account ? 1 : 0
+  name  = "${local.name_prefix}-apigw-cw-policy"
+  role  = aws_iam_role.apigw_cloudwatch_role[0].id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Action = [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:DescribeLogGroups",
+        "logs:DescribeLogStreams",
+        "logs:PutLogEvents",
+        "logs:GetLogEvents",
+        "logs:FilterLogEvents"
+      ]
+      Resource = "arn:aws:logs:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:*"
+    }]
+  })
+}
+
+resource "aws_api_gateway_account" "main" {
+  count               = var.manage_apigw_account ? 1 : 0
+  cloudwatch_role_arn = aws_iam_role.apigw_cloudwatch_role[0].arn
+  depends_on          = [aws_iam_role_policy.apigw_cloudwatch_policy]
+}
+
+resource "aws_api_gateway_method_settings" "all" {
+  #checkov:skip=CKV_AWS_225:POST /telemetry write-only ingestion cannot be cached and API Gateway cache clusters cost ~$14.40+/mo.
+  rest_api_id = aws_api_gateway_rest_api.tracker_api.id
+  stage_name  = aws_api_gateway_stage.env_stage.stage_name
+  method_path = "*/*"
+
+  settings {
+    metrics_enabled    = true
+    logging_level      = "ERROR"
+    data_trace_enabled = false
+    caching_enabled    = false
+  }
+
+  depends_on = [aws_api_gateway_account.main]
 }
 
 # 2. DoS Protection: Rate Limiting & Throttling

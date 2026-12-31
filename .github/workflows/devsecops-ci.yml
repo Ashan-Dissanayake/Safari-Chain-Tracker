@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   terraform-iac-security:
-    name: 1. IaC Validate & Checkov Security Scan
+    name: 1. Strict IaC Security & Plan
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -39,15 +39,30 @@ jobs:
             terraform -chdir="$dir" validate
           done
 
-      - name: Run Checkov IaC Security Scan
+      - name: Run Checkov IaC Security Scan (Enforced)
         uses: bridgecrewio/checkov-action@v12
         with:
-          directory: .
+          directory: ./terraform
           framework: terraform
-          soft_fail: true # Logs security findings without blocking initial portfolio demo
+          config_file: ./terraform/.checkov.yaml
+          soft_fail: false
+
+      - name: Configure AWS Credentials for PR Plan (Read-Only Role)
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_OIDC_PR_PLAN_ROLE_ARN }}
+          aws-region: ap-south-1
+
+      - name: Terraform Plan (Prod Preview on PR)
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        working-directory: ./terraform/envs/prod
+        run: |
+          terraform init
+          terraform plan -no-color -input=false -var="admin_email=${{ secrets.ADMIN_EMAIL }}"
 
   secrets-and-code-security:
-    name: 2. Secret & Python Security Scan
+    name: 2. Secrets, Audit & Unit Tests
     runs-on: ubuntu-latest
 
     steps:
@@ -66,16 +81,19 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Check Python Dependencies
+      - name: Install Dependencies & Run Pytest
         run: |
           python -m pip install --upgrade pip
-          pip install pip-audit requests boto3
-          pip-audit --strict || true
+          pip install -r simulator/requirements.txt -r tests/requirements-test.txt pip-audit
+          pytest -v tests/
+
+      - name: Audit Python Dependencies (Blocking)
+        run: |
+          pip-audit -r simulator/requirements.txt -r tests/requirements-test.txt
 
   deploy-to-aws:
-    name: 3. CD - Deploy via AWS OIDC
+    name: 3. CD - Deploy Prod via AWS OIDC
     runs-on: ubuntu-latest
-    # Runs ONLY when merged into main AND after security jobs pass
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [terraform-iac-security, secrets-and-code-security]
     defaults:

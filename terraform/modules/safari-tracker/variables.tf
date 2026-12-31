@@ -53,3 +53,9 @@ variable "waf_rate_limit" {
   type        = number
   default     = 300
 }
+
+variable "manage_apigw_account" {
+  description = "Manage the regional API Gateway CloudWatch Logs account role singleton"
+  type        = bool
+  default     = true
+}
