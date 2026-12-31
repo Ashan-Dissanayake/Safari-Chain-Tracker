@@ -2,7 +2,7 @@ resource "aws_wafv2_web_acl" "api_waf" {
   count = var.enable_waf ? 1 : 0
 
   name        = "${local.name_prefix}-waf"
-  description = "Regional WAF protecting Safari Tracker API Gateway (${var.environment})"
+  description = "Regional WAF protecting Safari Tracker API Gateway - ${var.environment}"
   scope       = "REGIONAL"
 
   default_action {
