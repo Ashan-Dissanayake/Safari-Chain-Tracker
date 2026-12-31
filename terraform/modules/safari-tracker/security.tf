@@ -80,6 +80,15 @@ resource "aws_iam_role_policy" "lambda_least_privilege" {
     Version = "2012-10-17"
     Statement = [
       {
+        #checkov:skip=CKV_AWS_355:AWS X-Ray PutTraceSegments/PutTelemetryRecords require Resource="*"
+        Effect = "Allow"
+        Action = [
+          "xray:PutTraceSegments",
+          "xray:PutTelemetryRecords"
+        ]
+        Resource = "*"
+      },
+      {
         Effect   = "Allow"
         Action   = ["dynamodb:PutItem"]
         Resource = aws_dynamodb_table.telemetry_table.arn
