@@ -29,10 +29,14 @@ resource "aws_lambda_function" "rule_engine" {
 
   environment {
     variables = {
-      TABLE_NAME = aws_dynamodb_table.telemetry_table.name
-      TOPIC_ARN  = aws_sns_topic.alert_topic.arn
+      TABLE_NAME             = aws_dynamodb_table.telemetry_table.name
+      COOLDOWN_TABLE_NAME    = aws_dynamodb_table.alert_cooldown.name
+      TOPIC_ARN              = aws_sns_topic.alert_topic.arn
+      SPEED_LIMIT_KMH        = tostring(var.speed_limit_kmh)
+      ALERT_COOLDOWN_SECONDS = tostring(var.alert_cooldown_seconds)
     }
   }
+
 
   depends_on = [aws_cloudwatch_log_group.lambda_logs]
 }

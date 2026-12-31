@@ -19,6 +19,35 @@ resource "aws_dynamodb_table" "telemetry_table" {
     enabled        = true
   }
 
+  point_in_time_recovery {
+    enabled = true
+  }
+
+  server_side_encryption {
+    enabled     = true
+    kms_key_arn = aws_kms_key.tracker_kms.arn
+  }
+}
+
+resource "aws_dynamodb_table" "alert_cooldown" {
+  name         = "${local.name_prefix}-alert-cooldown"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "vehicle_id"
+
+  attribute {
+    name = "vehicle_id"
+    type = "S"
+  }
+
+  ttl {
+    attribute_name = "expires_at"
+    enabled        = true
+  }
+
+  point_in_time_recovery {
+    enabled = true
+  }
+
   server_side_encryption {
     enabled     = true
     kms_key_arn = aws_kms_key.tracker_kms.arn

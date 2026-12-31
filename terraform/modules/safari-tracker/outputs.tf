@@ -33,3 +33,8 @@ output "dlq_arn" {
   description = "ARN of the SQS Dead-Letter Queue"
   value       = aws_sqs_queue.lambda_dlq.arn
 }
+
+output "cooldown_table_name" {
+  description = "Name of the alert cooldown DynamoDB table"
+  value       = aws_dynamodb_table.alert_cooldown.name
+}
