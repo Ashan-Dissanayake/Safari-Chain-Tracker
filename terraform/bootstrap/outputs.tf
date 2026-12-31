@@ -17,3 +17,8 @@ output "github_oidc_role_arn" {
   description = "ARN of the IAM Role for GitHub Actions OIDC"
   value       = aws_iam_role.github_actions_deploy.arn
 }
+
+output "github_oidc_pr_plan_role_arn" {
+  description = "ARN of the Read-Only IAM Role for GitHub Actions PR Plan"
+  value       = aws_iam_role.github_actions_pr_plan.arn
+}
