@@ -29,3 +29,15 @@ variable "api_burst_limit" {
   type        = number
   default     = 20
 }
+
+variable "speed_limit_kmh" {
+  description = "Speed threshold in km/h before triggering safety alerts"
+  type        = number
+  default     = 40.0
+}
+
+variable "alert_cooldown_seconds" {
+  description = "Minimum seconds between consecutive speed alerts per vehicle"
+  type        = number
+  default     = 300
+}

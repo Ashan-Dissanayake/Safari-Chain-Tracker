@@ -86,6 +86,16 @@ resource "aws_iam_role_policy" "lambda_least_privilege" {
       },
       {
         Effect   = "Allow"
+        Action   = ["dynamodb:PutItem"]
+        Resource = aws_dynamodb_table.telemetry_table.arn
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["dynamodb:GetItem", "dynamodb:PutItem"]
+        Resource = aws_dynamodb_table.alert_cooldown.arn
+      },
+      {
+        Effect   = "Allow"
         Action   = ["sns:Publish"]
         Resource = aws_sns_topic.alert_topic.arn
       },
