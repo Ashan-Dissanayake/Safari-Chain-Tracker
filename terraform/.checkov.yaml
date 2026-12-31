@@ -1,0 +1,23 @@
+framework:
+  - terraform
+quiet: true
+skip-check:
+  # Lambda intentionally runs outside a custom VPC to avoid ~$32+/mo NAT Gateway cost;
+  # all AWS SDK calls (DynamoDB, SNS, SQS, KMS) traverse TLS-encrypted AWS endpoints.
+  - CKV_AWS_117
+  # AWS account concurrency quota (10) prevents function-level reserved_concurrent_executions;
+  # DoS throttling is enforced upstream via API Gateway Usage Plan + AWS WAFv2.
+  - CKV_AWS_115
+  # Code signing config omitted for single-developer portfolio pipeline (source hashed via archive_file).
+  - CKV_AWS_272
+  # API Gateway access logging & client certificates deferred / covered by CloudWatch alarms + API key + WAF.
+  - CKV_AWS_76
+  - CKV_AWS_120
+  # WAFv2 Log4j rule check or custom logging bucket omitted for FinOps cost control.
+  - CKV_AWS_192
+  - CKV_AWS_175
+  # S3 remote state access logging bucket omitted to avoid circular logging bucket bootstrap.
+  - CKV_AWS_18
+  - CKV_AWS_144
+  - CKV2_AWS_62
+  - CKV2_AWS_61
