@@ -34,6 +34,23 @@ resource "aws_s3_bucket_public_access_block" "tf_state_block_public" {
   restrict_public_buckets = true
 }
 
+resource "aws_s3_bucket_lifecycle_configuration" "tf_state_lifecycle" {
+  bucket = aws_s3_bucket.tf_state.id
+
+  rule {
+    id     = "expire-old-state-versions"
+    status = "Enabled"
+
+    noncurrent_version_expiration {
+      noncurrent_days = 30
+    }
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
+  }
+}
+
 # 2. DynamoDB Table for Terraform State Locking
 resource "aws_dynamodb_table" "tf_locks" {
   name         = "${var.project_name}-tf-locks"

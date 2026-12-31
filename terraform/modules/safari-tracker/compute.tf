@@ -9,6 +9,12 @@ resource "aws_sns_topic_subscription" "admin_email_sub" {
   endpoint  = var.admin_email
 }
 
+resource "aws_cloudwatch_log_group" "lambda_logs" {
+  name              = "/aws/lambda/${local.name_prefix}-rule-engine"
+  retention_in_days = 14
+  kms_key_id        = aws_kms_key.tracker_kms.arn
+}
+
 resource "aws_lambda_function" "rule_engine" {
   filename         = data.archive_file.lambda_zip.output_path
   function_name    = "${local.name_prefix}-rule-engine"
@@ -27,4 +33,6 @@ resource "aws_lambda_function" "rule_engine" {
       TOPIC_ARN  = aws_sns_topic.alert_topic.arn
     }
   }
+
+  depends_on = [aws_cloudwatch_log_group.lambda_logs]
 }
